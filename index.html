@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>علوم الصف الثالث | أ. ماجدة الزهراني</title>
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- PDF library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    :root{
+      --bg1:#2e1065; --bg2:#701a75; --bg3:#1e1b4b;
+      --card: rgba(255,255,255,.72);
+      --card2: rgba(255,255,255,.58);
+      --text:#1f1140; --muted: rgba(31,17,64,.72);
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0; font-family:"Tajawal",system-ui,-apple-system,Segoe UI,Arial;
+      background: linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+      color:#fff;
+    }
+    .container{ max-width:1100px; margin:0 auto; padding:18px; }
+    .glass{ background: var(--card); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.25); }
+    .card{ border-radius:22px; padding:18px; box-shadow:0 18px 40px rgba(0,0,0,.25); color:var(--text); }
+    .card-soft{ background: var(--card2); border-radius:18px; padding:14px; border:1px solid rgba(255,255,255,.25); }
+    .header{ border-radius:28px; padding:22px; }
+    .badge{ display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px;
+            background: rgba(255,255,255,.75); color: var(--text); font-weight:900; border:1px solid rgba(0,0,0,.06); }
+    .h1{ font-size:30px; font-weight:900; margin:6px 0 0; }
+    .p{ color: var(--muted); line-height:1.9; margin:10px 0 0; }
+    .nav{ display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+    .nav button{
+      border:1px solid rgba(255,255,255,.35);
+      background: rgba(255,255,255,.12);
+      color:#fff; font-weight:900; cursor:pointer;
+      padding:10px 14px; border-radius:16px;
+    }
+    .nav button.active{ background:#fff; color:#5b21b6; box-shadow:0 10px 22px rgba(0,0,0,.18); }
+    .grid{ display:grid; gap:14px; }
+    @media (min-width:950px){ .grid-2{ grid-template-columns:2fr 1fr; } .grid-3{ grid-template-columns:1fr 1fr 1fr; } }
+    .btns{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    .btn{ border:0; cursor:pointer; padding:11px 14px; border-radius:16px; font-weight:900; }
+    .btn-primary{ background:#6d28d9; color:#fff; box-shadow:0 14px 28px rgba(109,40,217,.35); }
+    .btn-success{ background:#059669; color:#fff; box-shadow:0 14px 28px rgba(5,150,105,.28); }
+    .btn-light{ background: rgba(255,255,255,.78); color: var(--text); }
+    .btn:hover{ transform: translateY(-1px); }
+    .section-title{ font-size:22px; font-weight:900; margin:0; }
+    .hr{ height:1px; background: rgba(31,17,64,.12); border:0; margin:12px 0; }
+    .hidden{ display:none !important; }
+
+    .q-title{ display:flex; align-items:center; justify-content:space-between; gap:10px; font-weight:900; }
+    .tag{ font-size:12px; font-weight:900; padding:6px 10px; border-radius:999px; background:#f1f5f9; color:#334155; border:1px solid rgba(0,0,0,.06); }
+    .tag.ok{ background:#dcfce7; color:#166534; }
+    .tag.no{ background:#ffe4e6; color:#9f1239; }
+    .tag.wait{ background:#fef3c7; color:#92400e; }
+    label{ display:flex; gap:10px; align-items:flex-start; margin-top:8px; color: var(--muted); font-weight:700; }
+    input[type=radio]{ margin-top:4px; }
+    .footer{ margin-top:16px; text-align:center; color: rgba(255,255,255,.85); font-weight:900; padding:18px 0 6px; }
+
+    /* ===== PRINT/PDF ===== */
+    @media print{
+      body{ background:#fff !important; color:#000 !important; }
+      .no-print{ display:none !important; }
+      .glass{ background:#fff !important; backdrop-filter:none !important; border:0 !important; }
+      .card{ box-shadow:none !important; border: 1px solid #e5e7eb !important; }
+    }
+  </style>
+
+  <script>
+    const $ = (q,root=document)=>root.querySelector(q);
+    const $$ = (q,root=document)=>[...root.querySelectorAll(q)];
+
+    function setSection(id){
+      $$(".section").forEach(s=>s.classList.add("hidden"));
+      $("#"+id).classList.remove("hidden");
+      $$(".nav button").forEach(b=>{
+        b.classList.toggle("active", b.dataset.target===id);
+      });
+      window.scrollTo({top:0, behavior:"smooth"});
+    }
+
+    function resetQuiz(rootId){
+      const root = document.getElementById(rootId);
+      $$("input[type=radio]", root).forEach(i=> i.checked=false);
+      $(".quizMsg", root).textContent = "جاهزة؟ اختاري الإجابات ثم اضغطي (تحقق).";
+      $(".quizScore", root).textContent = "0";
+      $$(".tag", root).forEach(t=>{ t.textContent="—"; t.className="tag"; });
+    }
+
+    function checkQuiz(rootId){
+      const root = document.getElementById(rootId);
+      const qs = $$(".q", root);
+      let score = 0;
+
+      qs.forEach(q=>{
+        const correct = q.dataset.correct;
+        const chosen = $("input[type=radio]:checked", q);
+        const tag = $(".tag", q);
+
+        if(!chosen){
+          tag.textContent="لم تُجب"; tag.className="tag wait"; return;
+        }
+        if(chosen.value===correct){
+          score++; tag.textContent="صحيح ✅"; tag.className="tag ok";
+        }else{
+          tag.textContent="خطأ ❌"; tag.className="tag no";
+        }
+      });
+
+      $(".quizScore", root).textContent = String(score);
+
+      const msg = $(".quizMsg", root);
+      if(score===qs.length){
+        msg.textContent="ممتاز! الدرجة الكاملة 🌟"; msg.style.color="#166534"; msg.style.fontWeight="900";
+      }else if(score>=Math.ceil(qs.length*0.67)){
+        msg.textContent="رائع! بقيت إجابات بسيطة 👏"; msg.style.color="#5b21b6"; msg.style.fontWeight="900";
+      }else{
+        msg.textContent="أحسنتِ البداية! راجعي ثم أعيدي المحاولة 💜"; msg.style.color="#9f1239"; msg.style.fontWeight="900";
+      }
+    }
+
+    function exportPDF(){
+      const el = document.getElementById("pdfAll");
+      const opt = {
+        margin: 8,
+        filename: "علوم-الصف-الثالث-أ-ماجدة-الزهراني.pdf",
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+      };
+      html2pdf().set(opt).from(el).save();
+    }
+
+    window.addEventListener("DOMContentLoaded", ()=>{
+      setSection("sec-nightday");
+      ["quizNight","quizSolar","quizMatter"].forEach(resetQuiz);
+    });
+  </script>
+</head>
+
+<body>
+  <div class="container">
+
+    <header class="glass card header no-print">
+      <div class="badge">🧪 موقع تفاعلي لمادة العلوم</div>
+      <h1 class="h1">علوم الصف الثالث الابتدائي ✨</h1>
+      <p class="p">
+        دروس: <b>الليل والنهار</b> • <b>النظام الشمسي</b> • <b>حالات المادة</b><br>
+        إعداد وتصميم: <b>أ. ماجدة الزهراني</b>
+      </p>
+
+      <div class="nav">
+        <button class="active" data-target="sec-nightday" onclick="setSection('sec-nightday')">🌙 الليل والنهار</button>
+        <button data-target="sec-solar" onclick="setSection('sec-solar')">🪐 النظام الشمسي</button>
+        <button data-target="sec-matter" onclick="setSection('sec-matter')">🧊 حالات المادة</button>
+        <button onclick="setSection('sec-home')">🏠 الرئيسية</button>
+      </div>
+
+      <div class="btns">
+        <button class="btn btn-primary" onclick="exportPDF()">⬇️ تنزيل PDF (كل الموقع)</button>
+        <button class="btn btn-light" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+      </div>
+    </header>
+
+    <!-- كل ما هنا يُصدر PDF -->
+    <div id="pdfAll">
+
+      <!-- HOME -->
+      <section id="sec-home" class="section glass card hidden">
+        <h2 class="section-title">🏠 الرئيسية</h2>
+        <p class="p">
+          مرحبًا بك في موقع العلوم التفاعلي. اختاري درسًا من الأعلى، ثم حاولي الأنشطة والاختبارات.
+        </p>
+        <hr class="hr">
+        <div class="grid grid-3">
+          <div class="card-soft">
+            <b>🌙 الليل والنهار</b>
+            <p class="p">سبب التعاقب + مدة اليوم + نشاط + اختبار.</p>
+          </div>
+          <div class="card-soft">
+            <b>🪐 النظام الشمسي</b>
+            <p class="p">الشمس والكواكب + ترتيب الكواكب + اختبار.</p>
+          </div>
+          <div class="card-soft">
+            <b>🧊 حالات المادة</b>
+            <p class="p">صلبة/سائلة/غازية + أمثلة + مطابقة + اختبار.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- NIGHT/DAY -->
+      <section id="sec-nightday" class="section">
+        <div class="grid grid-2" style="margin-top:14px;">
+          <div class="glass card">
+            <h2 class="section-title">🌙 درس: تعاقب الليل والنهار</h2>
+            <p class="p">
+              يتعاقب <b>الليل والنهار</b> بسبب <b>دوران الأرض حول نفسها</b> خلال 24 ساعة تقريبًا.
+            </p>
+            <hr class="hr">
+            <div class="grid grid-3">
+              <div class="card-soft"><b>السبب</b><p class="p">دوران الأرض حول نفسها.</p></div>
+              <div class="card-soft"><b>المدة</b><p class="p">اليوم ≈ 24 ساعة.</p></div>
+              <div class="card-soft"><b>نهار/ليل</b><p class="p">المواجهة للشمس = نهار.</p></div>
+            </div>
+
+            <hr class="hr">
+            <h3 class="section-title">نشاط سريع 🎯</h3>
+            <p class="p">اختاري السبب الصحيح لتعاقب الليل والنهار:</p>
+            <div class="btns no-print">
+              <button class="btn btn-success" onclick="document.getElementById('ndMsg').textContent='صحيح ✅ دوران الأرض حول نفسها.'">دوران الأرض حول نفسها</button>
+              <button class="btn btn-light" onclick="document.getElementById('ndMsg').textContent='قريبة! ❌ الصحيح: دوران الأرض حول نفسها.'">دوران الأرض حول الشمس</button>
+            </div>
+            <p id="ndMsg" class="p">اضغطي زرًا لعرض التغذية الراجعة.</p>
+          </div>
+
+          <aside id="quizNight" class="glass card">
+            <div class="q-title">
+              <span class="section-title">اختبار 📝</span>
+              <span class="badge">النقاط: <span class="quizScore">0</span>/3</span>
+            </div>
+            <p class="quizMsg p">جاهزة؟ اختاري الإجابات ثم اضغطي (تحقق).</p>
+
+            <div class="q card-soft" data-correct="b">
+              <div class="q-title"><span>1) سبب التعاقب:</span><span class="tag">—</span></div>
+              <label><input type="radio" name="n1" value="a"> دوران الأرض حول الشمس</label>
+              <label><input type="radio" name="n1" value="b"> دوران الأرض حول نفسها</label>
+              <label><input type="radio" name="n1" value="c"> دوران القمر حول الأرض</label>
+            </div>
+
+            <div class="q card-soft" data-correct="a">
+              <div class="q-title"><span>2) المواجه للشمس يكون:</span><span class="tag">—</span></div>
+              <label><input type="radio" name="n2" value="a"> نهارًا</label>
+              <label><input type="radio" name="n2" value="b"> ليلًا</label>
+            </div>
+
+            <div class="q card-soft" data-correct="c">
+              <div class="q-title"><span>3) مدة اليوم:</span><span class="tag">—</span></div>
+              <label><input type="radio" name="n3" value="a"> 12 ساعة</label>
+              <label><input type="radio" name="n3" value="b"> 48 ساعة</label>
+              <label><input type="radio" name="n3" value="c"> 24 ساعة</label>
+            </div>
+
+            <div class="btns no-print">
+              <button class="btn btn-success" onclick="checkQuiz('quizNight')">تحقق ✅</button>
+              <button class="btn btn-light" onclick="resetQuiz('quizNight')">إعادة ↺</button>
+            </div>
+          </aside>
+        </div>
+
+        <div class="glass card" style="margin-top:14px;">
+          <h3 class="section-title">ملخص</h3>
+          <p class="p">✅ تعاقب الليل والنهار بسبب دوران الأرض حول نفسها. ✅ اليوم ≈ 24 ساعة.</p>
+        </div>
+      </section>
+
+      <!-- SOLAR SYSTEM -->
+      <section id="sec-solar" class="section hidden" style="margin-top:14px;">
+        <div class="grid grid-2">
+          <div class="glass card">
+            <h2 class="section-title">🪐 درس: النظام الشمسي</h2>
+            <p class="p">
+              النظام الشمسي يتكوّن من <b>الشمس</b> و<b>8 كواكب</b> وأجرام أخرى. تدور الكواكب في مدارات حول الشمس.
+            </p>
+            <hr class="hr">
+
+            <div class="grid grid-3">
+              <div class="card-soft"><b>المركز</b><p class="p">الشمس.</p></div>
+              <div class="card-soft"><b>عدد الكواكب</b><p class="p">8 كواكب.</p></div>
+              <div class="card-soft"><b>المدار</b><p class="p">مسار دوران الكوكب حول الشمس.</p></div>
+            </div>
+
+            <hr class="hr">
+            <h3 class="section-title">نشاط سريع 🎯</h3>
+            <p class="p">اكتبي ترتيب الكواكب من الأقرب للشمس إلى الأبعد:</p>
+            <div class="card-soft">
+              <p class="p"><b>عطارد، الزهرة، الأرض، المريخ، المشتري، زحل، أورانوس، نبتون</b></p>
+              <p class="p">فكرة: خلي الطالبة تكتب الترتيب في دفترها ثم تقارنه بالترتيب الصحيح أعلاه.</p>
+            </div>
+          </div>
+
+          <aside id="quizSolar" class="glass card">
+            <div class="q-title">
+              <span class="section-title">اختبار 📝</span>
+              <span class="badge">النقاط: <span class="quizScore">0</span>/3</span>
+            </div>
+            <p class="quizMsg p">جاهزة؟ اختاري الإجابات ثم اضغطي (تحقق).</p>
+
+            <div class="q card-soft" data-correct="a">
+              <div class="q-title"><span>1) مركز النظام الشمسي:</span><span class="tag">—</span></div>
+              <label><input type="radio" name="s1" value="a"> الشمس</label>
+              <label><input type="radio" name="s1" value="b"> القمر</label>
+              <label><input type="radio" name="s1" value="c"> الأرض</label>
+            </div>
+
+            <div class="q card-soft" data-correct="c">
+              <div class="q-title"><span>2) عدد الكواكب:</span><span class="tag">—</span></div>
+              <label><input type="radio" name="s2" value="a"> 7</label>
+              <label><input type="radio" name="s2" value="b"> 9</label>
+              <label><input type="radio" name="s2" value="c"> 8</label>
+            </div>
+
+            <div class="q card-soft" data-correct="b">
+              <div class="q-title"><span>3) الكواكب تدور حول الشمس في:</span><span class="tag">—</span></div>
+              <label><input type="radio" name="s3" value="a"> خطوط مستقيمة</label>
+              <label><input type="radio" name="s3" value="b"> مدارات</label>
+              <label><input type="radio" name="s3" value="c"> قفزات</label>
+            </div>
+
+            <div class="btns no-print">
+              <button class="btn btn-success" onclick="checkQuiz('quizSolar')">تحقق ✅</button>
+              <button class="btn btn-light" onclick="resetQuiz('quizSolar')">إعادة ↺</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- MATTER STATES -->
+      <section id="sec-matter" class="section hidden" style="margin-top:14px;">
+        <div class="grid grid-2">
+          <div class="glass card">
+            <h2 class="section-title">🧊 درس: حالات المادة</h2>
+            <p class="p">
+              للمادة ثلاث حالات أساسية: <b>صلبة</b> و<b>سائلة</b> و<b>غازية</b>.
+              تختلف في الشكل والحجم وطريقة ترتيب الجسيمات.
+            </p>
+
+            <hr class="hr">
+            <div class="grid grid-3">
+              <div class="card-soft"><b>صلبة</b><p class="p">لها شكل وحجم ثابتان (مثل الحجر).</p></div>
+              <div class="card-soft"><b>سائلة</b><p class="p">تأخذ شكل الإناء (مثل الماء).</p></div>
+              <div class="card-soft"><b>غازية</b><p class="p">تنتشر في المكان (مثل الهواء).</p></div>
+            </div>
+
+            <hr class="hr">
+            <h3 class="section-title">نشاط سريع 🎯</h3>
+            <p class="p">اختاري المثال الصحيح لكل حالة:</p>
+            <div class="card-soft">
+              <p class="p">✅ صلبة: ثلج / خشب — ✅ سائلة: ماء / عصير — ✅ غازية: هواء / بخار</p>
+            </div>
+          </div>
+
+          <aside id="quizMatter" class="glass card">
+            <div class="q-title">
+              <span class="section-title">اختبار 📝</span>
+              <span class="badge">النقاط: <span class="quizScore">0</span>/3</span>
+            </div>
+            <p class="quizMsg p">جاهزة؟ اختاري الإجابات ثم اضغطي (تحقق).</p>
+
+            <div class="q card-soft" data-correct="a">
+              <div class="q-title"><span>1) المادة التي لها شكل ثابت:</span><span class="tag">—</span></div>
+              <label><input type="radio" name="m1" value="a"> صلبة</label>
+              <label><input type="radio" name="m1" value="b"> سائلة</label>
+              <label><input type="radio" name="m1" value="c"> غازية</label>
+            </div>
+
+            <div class="q card-soft" data-correct="b">
+              <div class="q-title"><span>2) المادة التي تأخذ شكل الإناء:</span><span class="tag">—</span></div>
+              <label><input type="radio" name="m2" value="a"> صلبة</label>
+              <label><input type="radio" name="m2" value="b"> سائلة</label>
+              <label><input type="radio" name="m2" value="c"> غازية</label>
+            </div>
+
+            <div class="q card-soft" data-correct="c">
+              <div class="q-title"><span>3) المادة التي تنتشر في المكان:</span><span class="tag">—</span></div>
+              <label><input type="radio" name="m3" value="a"> صلبة</label>
+              <label><input type="radio" name="m3" value="b"> سائلة</label>
+              <label><input type="radio" name="m3" value="c"> غازية</label>
+            </div>
+
+            <div class="btns no-print">
+              <button class="btn btn-success" onclick="checkQuiz('quizMatter')">تحقق ✅</button>
+              <button class="btn btn-light" onclick="resetQuiz('quizMatter')">إعادة ↺</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <footer class="footer">
+        © إعداد وتصميم: أ. ماجدة الزهراني
+      </footer>
+
+    </div><!-- /pdfAll -->
+
+  </div>
+</body>
+</html>
